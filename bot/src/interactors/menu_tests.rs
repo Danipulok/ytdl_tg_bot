@@ -18,14 +18,15 @@ use super::{
     config::MAX_EXCLUDE_DOMAINS,
     menu::{
         AddMenuDomain, AddMenuDomainInput, Fsm, MenuTarget, OpenMenu, OpenMenuInput, RemoveMenuDomain, RemoveMenuDomainInput,
-        SetMenuLanguage, SetMenuLanguageInput, SetMenuLinkVisibility, SetMenuLinkVisibilityInput,
+        SetMenuCaptionVisibility, SetMenuCaptionVisibilityInput, SetMenuLanguage, SetMenuLanguageInput, SetMenuLinkVisibility,
+        SetMenuLinkVisibilityInput,
     },
     stats::Stats,
     test_support, Interactor,
 };
 use crate::{
     database::{SeaOrmTxManager, TxManager, TxManagerFactories},
-    entities::{language::Language, Chat, ChatConfig, ChatConfigExcludeDomain, ChatConfigExcludeDomains},
+    entities::{language::Language, Chat, ChatConfig, ChatConfigExcludeDomain, ChatConfigExcludeDomains, Visibility},
     locale::Locale,
     services::{
         chat, downloaded_media,
@@ -44,7 +45,7 @@ use crate::{
     utils::ErrorFormatter,
     value_objects::{
         format::OPEN_VIDEO_PREFERENCES,
-        menu::{DomainKey, MenuState, Screen},
+        menu::{CaptionPart, DomainKey, MenuState, Screen},
         ChatType,
     },
 };
@@ -794,6 +795,49 @@ async fn toggling_link_visibility_saves_it_and_redraws_the_settings() {
 }
 
 #[tokio::test]
+async fn caption_toggles_save_each_part_separately_and_redraw_the_settings() {
+    let fixture = Fixture::new(&[]).await;
+    let interactor = SetMenuCaptionVisibility::new(
+        fixture.formatter.clone(),
+        Arc::new(chat::UpdateChatConfig::new(fixture.tx_manager.clone())),
+        fixture.open_menu.clone(),
+        fixture.access.clone(),
+    );
+
+    for (part, expected) in [(CaptionPart::Description, (false, true)), (CaptionPart::PostText, (false, false))] {
+        let Saved { config, exclude_domains } = fixture.chat().await;
+        interactor
+            .execute(SetMenuCaptionVisibilityInput {
+                access: access_input(CHAT_ID, Some(CALLBACK_ID)),
+                target: EDIT,
+                part,
+                visible: false,
+                chat_cfg: &config,
+                exclude_domains: &exclude_domains,
+                fsm: &fixture.fsm,
+            })
+            .await
+            .unwrap();
+
+        let saved = fixture.chat().await.config;
+        assert_eq!((saved.description_is_visible, saved.post_text_is_visible), expected);
+    }
+
+    let (_, config, _) = chat::SaveChat::new(fixture.tx_manager.clone())
+        .execute(chat::SaveChatInput {
+            chat: Chat::new(CHAT_ID, None, ChatType::Private),
+            chat_config: ChatConfig::new(CHAT_ID, false, "en".into()),
+        })
+        .await
+        .unwrap();
+
+    assert!(!config.description_is_visible && !config.post_text_is_visible);
+
+    let edit = fixture.events().pop().unwrap();
+    assert_eq!(edit, format!("edit {}", fixture.saved_menu(Screen::Settings).await));
+}
+
+#[tokio::test]
 async fn preference_interactors_reject_another_menu_user_before_saving() {
     let fixture = Fixture::new(&[]).await;
     let Saved { config, exclude_domains } = fixture.chat().await;
@@ -1292,6 +1336,7 @@ async fn rich_format_selects_and_confirms_one_current_choice() {
         media_options: MediaOptions {
             has_spoiler: true,
             start_timestamp: Some(125),
+            ..Default::default()
         },
         access: access_input(CHAT_ID, None),
         message_id: 10,
@@ -1558,7 +1603,15 @@ async fn rich_format_selects_and_confirms_one_current_choice() {
         .unwrap();
     assert_eq!(fixture.queue.stats().await.unwrap().waiting, 0);
     events.lock().unwrap().clear();
-    interactor.execute(group_input(&confirm_video)).await.unwrap();
+    let mut without_post_text = chat_cfg.clone();
+    without_post_text.post_text_is_visible = false;
+    interactor
+        .execute(SelectInput {
+            chat_cfg: &without_post_text,
+            ..group_input(&confirm_video)
+        })
+        .await
+        .unwrap();
     assert!(events
         .lock()
         .unwrap()
@@ -1583,6 +1636,10 @@ async fn rich_format_selects_and_confirms_one_current_choice() {
     assert_eq!(group_job.chat_cfg.tg_id, CHAT_ID);
     assert!(!group_job.link_is_visible);
     assert!(!group_job.chat_cfg.link_is_visible);
+    assert_eq!(
+        (group_job.media_options.description, group_job.media_options.post_text),
+        (Visibility::Shown, Visibility::Hidden)
+    );
     assert_eq!(group_job.selected_media.unwrap().media_format_id, media.formats[1].id);
     let cached = db
         .tx_manager

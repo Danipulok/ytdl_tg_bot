@@ -67,6 +67,9 @@ changed_to_hidden = "پیوند اکنون در توضیحات فایل <b>پن�
 error = "تغییر تنظیم نمایش پیوند ممکن نشد"
 private_only = "این دستور را در گفت‌وگوی خصوصی با ربات بفرستید."
 
+[caption_visibility]
+error = "تغییر تنظیمات توضیحات ممکن نشد"
+
 [exclude_domain]
 already_in_list = "این دامنه از قبل در فهرست استثناهاست"
 limit_reached = "فهرست به سقف ۱۵ دامنه رسیده است. برای افزودن دامنهٔ جدید، یکی از دامنه‌ها را حذف کنید."
@@ -232,6 +235,8 @@ btn_back = "◀️ بازگشت"
 btn_cancel = "❌ لغو"
 btn_refresh = "🔄 به‌روزرسانی"
 btn_link_visibility = "🔗 پیوند در توضیحات فایل"
+btn_description_visibility = "📝 شرح منبع در توضیحات فایل"
+btn_post_text_visibility = "💬 متن پست در توضیحات فایل"
 btn_video_format = "🎞 فرمت ویدیو"
 btn_domains = "🚫 فهرست استثناها"
 btn_add = "➕ افزودن"

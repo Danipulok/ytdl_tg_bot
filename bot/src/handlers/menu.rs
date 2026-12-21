@@ -7,7 +7,7 @@ use crate::{
         messenger::{EphemeralMessage, MenuMessage, MessengerPort},
     },
     value_objects::{
-        menu::{DeleteDomain, OpenScreen, Screen, SetLanguage, SetLinkVisibility},
+        menu::{DeleteDomain, OpenScreen, Screen, SetCaptionVisibility, SetLanguage, SetLinkVisibility},
         ChatType,
     },
 };
@@ -270,6 +270,45 @@ where
             fsm: &fsm,
         })
         .await?;
+    Ok(EventReturn::Finish)
+}
+
+#[instrument(skip_all)]
+pub async fn set_caption_visibility<Messenger>(
+    query: CallbackQuery,
+    data: SetCaptionVisibility,
+    Extension(OwnChatConfig(own_chat_cfg)): Extension<OwnChatConfig>,
+    Extension(exclude_domains): Extension<ChatConfigExcludeDomains>,
+    fsm: menu::Fsm,
+    Inject(interactor): Inject<menu::SetMenuCaptionVisibility<Messenger>>,
+) -> HandlerResult
+where
+    Messenger: MessengerPort,
+{
+    let Some(chat_cfg) = own_chat_cfg.as_ref() else {
+        return Ok(EventReturn::Finish);
+    };
+
+    let Some(access) = callback_access_input(&query) else {
+        return Ok(EventReturn::Finish);
+    };
+
+    let Some(target) = edit_target(&query) else {
+        return Ok(EventReturn::Finish);
+    };
+
+    interactor
+        .execute(menu::SetMenuCaptionVisibilityInput {
+            access,
+            target,
+            part: data.part,
+            visible: data.visible,
+            chat_cfg,
+            exclude_domains: &exclude_domains,
+            fsm: &fsm,
+        })
+        .await?;
+
     Ok(EventReturn::Finish)
 }
 

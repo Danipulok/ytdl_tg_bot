@@ -28,7 +28,7 @@ use crate::{
     utils::ErrorFormatter,
     value_objects::{
         format::OPEN_VIDEO_PREFERENCES,
-        menu::{DeleteDomain, DomainKey, MenuState, OpenScreen, Screen, SetLanguage, SetLinkVisibility},
+        menu::{CaptionPart, DeleteDomain, DomainKey, MenuState, OpenScreen, Screen, SetCaptionVisibility, SetLanguage, SetLinkVisibility},
         ChatType,
     },
 };
@@ -205,6 +205,8 @@ where
             locale,
             is_group: input.target.chat_id() != input.chat_cfg.tg_id,
             link_is_visible: input.chat_cfg.link_is_visible,
+            description_is_visible: input.chat_cfg.description_is_visible,
+            post_text_is_visible: input.chat_cfg.post_text_is_visible,
             domains,
             max_file_size_in_mb: self.cfg.yt_dlp.max_file_size / 1000 / 1000,
             src_url: &self.cfg.bot.src_url,
@@ -551,6 +553,87 @@ where
     }
 }
 
+pub struct SetMenuCaptionVisibility<Messenger> {
+    error_formatter: Arc<ErrorFormatter>,
+    update_chat_cfg: Arc<chat::UpdateChatConfig>,
+    open_menu: Arc<OpenMenu<Messenger>>,
+    access: Arc<MenuAccess<Messenger>>,
+}
+
+impl<Messenger> SetMenuCaptionVisibility<Messenger> {
+    #[must_use]
+    pub const fn new(
+        error_formatter: Arc<ErrorFormatter>,
+        update_chat_cfg: Arc<chat::UpdateChatConfig>,
+        open_menu: Arc<OpenMenu<Messenger>>,
+        access: Arc<MenuAccess<Messenger>>,
+    ) -> Self {
+        Self {
+            error_formatter,
+            update_chat_cfg,
+            open_menu,
+            access,
+        }
+    }
+}
+
+pub struct SetMenuCaptionVisibilityInput<'a> {
+    pub target: MenuTarget<'a>,
+    pub part: CaptionPart,
+    pub visible: bool,
+    pub chat_cfg: &'a ChatConfig,
+    pub exclude_domains: &'a ChatConfigExcludeDomains,
+    pub fsm: &'a Fsm,
+    pub access: MenuAccessInput<'a>,
+}
+
+impl<Messenger> Interactor<SetMenuCaptionVisibilityInput<'_>> for &SetMenuCaptionVisibility<Messenger>
+where
+    Messenger: MessengerPort,
+{
+    type Output = ();
+    type Err = HandlerError;
+
+    async fn execute(self, input: SetMenuCaptionVisibilityInput<'_>) -> Result<Self::Output, Self::Err> {
+        if !self
+            .access
+            .check(&input.access, input.chat_cfg, false, input.target.message())
+            .await
+        {
+            return Ok(());
+        }
+
+        let update = ChatConfigUpdate::new(input.chat_cfg.tg_id);
+        let dto = match input.part {
+            CaptionPart::Description => update.with_description_is_visible(input.visible),
+            CaptionPart::PostText => update.with_post_text_is_visible(input.visible),
+        };
+
+        let (chat_cfg, notice) = match self.update_chat_cfg.execute(chat::UpdateChatConfigInput { dto }).await {
+            Ok(chat_cfg) => (chat_cfg, None),
+            Err(err) => {
+                error!(err = %self.error_formatter.format(&err), "Update error");
+                let notice = t!("caption_visibility.error", locale = input.chat_cfg.locale().as_str()).into_owned();
+
+                (input.chat_cfg.clone(), Some(Notice::new(notice)))
+            }
+        };
+
+        self.open_menu
+            .as_ref()
+            .show(OpenMenuInput {
+                target: input.target,
+                screen: Screen::Settings,
+                notice,
+                chat_cfg: &chat_cfg,
+                exclude_domains: input.exclude_domains,
+                fsm: input.fsm,
+                access: input.access,
+            })
+            .await
+    }
+}
+
 pub struct AddMenuDomain<Messenger> {
     error_formatter: Arc<ErrorFormatter>,
     add_domain: Arc<chat::AddExcludeDomain>,
@@ -845,10 +928,13 @@ fn existing_screen(screen: Screen, domains: &[String]) -> Screen {
     }
 }
 
+#[allow(clippy::struct_excessive_bools)]
 struct Page<'a> {
     locale: Locale,
     is_group: bool,
     link_is_visible: bool,
+    description_is_visible: bool,
+    post_text_is_visible: bool,
     domains: &'a [String],
     max_file_size_in_mb: u64,
     src_url: &'a str,
@@ -920,6 +1006,20 @@ fn render(screen: Screen, page: &Page<'_>) -> View {
                     text: with_tick(&label("menu.btn_link_visibility"), page.link_is_visible),
                     action: callback(&SetLinkVisibility {
                         visible: !page.link_is_visible,
+                    }),
+                },
+                Button {
+                    text: with_tick(&label("menu.btn_description_visibility"), page.description_is_visible),
+                    action: callback(&SetCaptionVisibility {
+                        part: CaptionPart::Description,
+                        visible: !page.description_is_visible,
+                    }),
+                },
+                Button {
+                    text: with_tick(&label("menu.btn_post_text_visibility"), page.post_text_is_visible),
+                    action: callback(&SetCaptionVisibility {
+                        part: CaptionPart::PostText,
+                        visible: !page.post_text_is_visible,
                     }),
                 },
                 Button {
@@ -1065,6 +1165,8 @@ mod tests {
             locale: Locale::En,
             is_group: false,
             link_is_visible: true,
+            description_is_visible: true,
+            post_text_is_visible: false,
             domains,
             max_file_size_in_mb: 50,
             src_url: "https://example.com/source",
@@ -1149,6 +1251,18 @@ mod tests {
 
         assert_eq!(view.keyboard.rows[0][0].text, "🔗 Link in captions [✅]");
         assert_eq!(callbacks(&view)[0], "set_link_visibility:0");
+    }
+
+    #[test]
+    fn caption_toggles_show_their_state_and_set_the_opposite() {
+        let view = render(Screen::Settings, &page(&[]));
+
+        assert_eq!(view.keyboard.rows[1][0].text, "📝 Description in captions [✅]");
+        assert_eq!(view.keyboard.rows[2][0].text, "💬 Post text in captions [❌]");
+        assert_eq!(
+            callbacks(&view)[1..3],
+            ["set_caption_visibility:description:0", "set_caption_visibility:post_text:1"]
+        );
     }
 
     #[test]

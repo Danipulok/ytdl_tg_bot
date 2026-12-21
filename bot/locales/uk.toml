@@ -67,6 +67,9 @@ changed_to_hidden = "Посилання в підписі тепер <b>прих
 error = "Не вдалося змінити видимість посилання"
 private_only = "Ця команда доступна лише в приватному чаті з ботом."
 
+[caption_visibility]
+error = "Не вдалося змінити налаштування підпису"
+
 [exclude_domain]
 already_in_list = "Цей домен уже в списку винятків."
 limit_reached = "У списку вже 15 доменів. Видали один, щоб додати новий."
@@ -232,6 +235,8 @@ btn_back = "◀️ Назад"
 btn_cancel = "❌ Скасувати"
 btn_refresh = "🔄 Оновити"
 btn_link_visibility = "🔗 Посилання в підписі"
+btn_description_visibility = "📝 Опис у підписі"
+btn_post_text_visibility = "💬 Текст допису в підписі"
 btn_video_format = "🎞 Формат відео"
 btn_domains = "🚫 Список винятків"
 btn_add = "➕ Додати"

@@ -8,14 +8,23 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct ChatConfig {
     pub tg_id: i64,
     pub cmd_random_enabled: bool,
     pub link_is_visible: bool,
+    #[serde(default = "visible")]
+    pub description_is_visible: bool,
+    #[serde(default = "visible")]
+    pub post_text_is_visible: bool,
     pub language: String,
     #[serde(default)]
     pub video_preferences: VideoPreferences,
     pub updated_at: OffsetDateTime,
+}
+
+const fn visible() -> bool {
+    true
 }
 
 #[derive(Debug, Clone)]
@@ -27,6 +36,8 @@ impl ChatConfig {
             tg_id,
             cmd_random_enabled,
             link_is_visible: false,
+            description_is_visible: true,
+            post_text_is_visible: true,
             language,
             video_preferences: VideoPreferences::default(),
             updated_at: OffsetDateTime::now_utc(),
@@ -43,6 +54,8 @@ pub struct ChatConfigUpdate {
     pub tg_id: i64,
     pub cmd_random_enabled: Option<bool>,
     pub link_is_visible: Option<bool>,
+    pub description_is_visible: Option<bool>,
+    pub post_text_is_visible: Option<bool>,
     pub language: Option<String>,
     // The outer option distinguishes leaving a preference unchanged from clearing it.
     #[allow(clippy::option_option)]
@@ -60,6 +73,8 @@ impl ChatConfigUpdate {
             tg_id,
             cmd_random_enabled: None,
             link_is_visible: None,
+            description_is_visible: None,
+            post_text_is_visible: None,
             language: None,
             video_max_height: None,
             video_codec: None,
@@ -76,6 +91,16 @@ impl ChatConfigUpdate {
 
     pub fn with_link_is_visible(mut self, link_is_visible: bool) -> Self {
         self.link_is_visible = Some(link_is_visible);
+        self
+    }
+
+    pub fn with_description_is_visible(mut self, description_is_visible: bool) -> Self {
+        self.description_is_visible = Some(description_is_visible);
+        self
+    }
+
+    pub fn with_post_text_is_visible(mut self, post_text_is_visible: bool) -> Self {
+        self.post_text_is_visible = Some(post_text_is_visible);
         self
     }
 
@@ -122,6 +147,8 @@ impl From<chat_configs::Model> for ChatConfig {
             cmd_random_enabled,
             updated_at,
             link_is_visible,
+            description_is_visible,
+            post_text_is_visible,
             language,
             video_max_height,
             video_codec,
@@ -132,6 +159,8 @@ impl From<chat_configs::Model> for ChatConfig {
             tg_id,
             cmd_random_enabled,
             link_is_visible,
+            description_is_visible,
+            post_text_is_visible,
             language,
             video_preferences: VideoPreferences {
                 max_height: video_max_height.and_then(|height| u32::try_from(height).ok()),

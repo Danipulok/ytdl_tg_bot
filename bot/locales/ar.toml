@@ -67,6 +67,9 @@ changed_to_hidden = "أصبح الرابط <b>مخفيًا</b> في الوصف"
 error = "تعذّر تغيير إعداد ظهور الرابط"
 private_only = "استخدم هذا الأمر في محادثة خاصة مع البوت."
 
+[caption_visibility]
+error = "تعذّر تغيير إعدادات الوصف"
+
 [exclude_domain]
 already_in_list = "هذا النطاق موجود بالفعل في قائمة الاستثناءات"
 limit_reached = "تضمّ القائمة 15 نطاقًا بالفعل. أزل أحدها قبل إضافة نطاق جديد."
@@ -232,6 +235,8 @@ btn_back = "◀️ رجوع"
 btn_cancel = "❌ إلغاء"
 btn_refresh = "🔄 تحديث"
 btn_link_visibility = "🔗 الرابط في الوصف"
+btn_description_visibility = "📝 الشرح في الوصف"
+btn_post_text_visibility = "💬 نص المنشور في الوصف"
 btn_video_format = "🎞 صيغة الفيديو"
 btn_domains = "🚫 النطاقات المستثناة"
 btn_add = "➕ إضافة"

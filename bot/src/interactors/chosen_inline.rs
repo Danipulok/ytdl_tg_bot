@@ -655,6 +655,7 @@ where
             let file_id = match progress::send_with_status(
                 interactor.upload_media.execute(send_media::upload::SendAudioInput {
                     outcome: input.outcome,
+                    media_options: input.media_options,
                     target: UploadTarget::Staging {
                         chat_id: interactor.cfg.chat.receiver_chat_id,
                     },
@@ -1105,6 +1106,7 @@ where
                         url,
                         audio_language: input.params.0.get("lang").map(String::as_str),
                         link_label: link.as_deref(),
+                        post_text: input.media_options.post_text,
                     },
                     &mut result,
                     false,

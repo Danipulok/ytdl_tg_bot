@@ -11,7 +11,7 @@ use tracing::{debug, error, instrument};
 use url::Url;
 
 use crate::{
-    entities::{DownloadJob, JobTarget, MediaInPlaylist},
+    entities::{DownloadJob, JobTarget, MediaInPlaylist, Visibility},
     handlers_utils::progress,
     interactors::{auto::is_slideshow, Interactor},
     services::{
@@ -41,6 +41,7 @@ pub struct MetadataInput<'a> {
     pub url: &'a Url,
     pub audio_language: Option<&'a str>,
     pub link_label: Option<&'a str>,
+    pub post_text: Visibility,
 }
 
 impl<Messenger> Display<Messenger> {
@@ -73,6 +74,7 @@ where
             url,
             audio_language: job.params.0.get("lang").map(String::as_str),
             link_label: link.as_deref(),
+            post_text: Visibility::Shown,
         };
         let Some(response) = self.fetch_metadata(&metadata, None).await else {
             return Ok(false);
@@ -97,12 +99,20 @@ impl<Messenger: MessengerPort> Display<Messenger> {
             return None;
         }
         let video_id = if allow_album { single_video_id(media) } else { None };
+        if input.post_text == Visibility::Hidden && video_id.is_none() {
+            return None;
+        }
+
         let response = self.fetch_metadata(&input, video_id).await?;
         if video_id.is_some() {
             if let Some(album) = response.post_album {
                 add_album_photos(media, album, input.url);
             }
         }
+        if input.post_text == Visibility::Hidden {
+            return None;
+        }
+
         post_text(&response.posts, &input, true)
     }
 

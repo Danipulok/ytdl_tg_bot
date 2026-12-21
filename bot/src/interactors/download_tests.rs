@@ -53,7 +53,7 @@ use crate::{
     database::{SeaOrmTxManager, TxManager, TxManagerFactories},
     entities::{
         language::Language, ChatConfig, DownloadJob, JobTarget, Media, MediaForUpload, MediaFormat, MediaInPlaylist, MediaOptions, Params,
-        Range,
+        Range, Visibility,
     },
     services::{
         download::media,
@@ -878,6 +878,7 @@ async fn presentation_follows_each_request_through_upload_cache_and_inline_edit(
     let options = MediaOptions {
         has_spoiler: true,
         start_timestamp: Some(12),
+        ..Default::default()
     };
     fixture.media_options = options;
     let progress = fixture.outcome.subscribe_progress();
@@ -1518,6 +1519,7 @@ async fn post_album_is_prepared_before_the_video_is_sent() {
                     url: &fixture.url,
                     audio_language: None,
                     link_label: None,
+                    post_text: Visibility::Shown,
                 },
                 &mut media,
                 true,
@@ -1566,6 +1568,54 @@ async fn post_album_is_prepared_before_the_video_is_sent() {
     }
 }
 
+#[tokio::test]
+async fn hidden_post_text_keeps_album_photos_and_skips_metadata_without_an_album() {
+    use proto::downloader::PostAlbum;
+
+    for allow_album in [true, false] {
+        let fixture = Fixture::new(State {
+            post_replies: Mutex::new(VecDeque::from([Ok(MediaInfoResponse {
+                posts: vec![PostEntry {
+                    text: "Synthetic caption".into(),
+                    ..Default::default()
+                }],
+                post_album: Some(PostAlbum {
+                    video_index: 1,
+                    photo_urls: vec!["https://example.test/first.jpg".into()],
+                }),
+                ..Default::default()
+            })])),
+            ..Default::default()
+        })
+        .await;
+
+        let display = post::Display::new(fixture.router.clone(), fixture.messenger.clone(), fixture.formatter.clone());
+        let mut media = playlist(1);
+
+        let caption = display
+            .prepare_media(
+                post::MetadataInput {
+                    outcome: &fixture.outcome,
+                    url: &fixture.url,
+                    audio_language: None,
+                    link_label: Some("Link"),
+                    post_text: Visibility::Hidden,
+                },
+                &mut media,
+                allow_album,
+            )
+            .await;
+
+        assert!(caption.is_none(), "{allow_album}");
+
+        let requested = fixture.state.events.lock().unwrap().iter().any(|event| event == "post metadata");
+        assert_eq!(requested, allow_album);
+
+        fixture.command_media(MediaType::Video, media, None).await.unwrap();
+        assert_eq!(fixture.state.post_albums.lock().unwrap().len(), usize::from(allow_album));
+    }
+}
+
 async fn apply_post_caption(
     display: &post::Display<RecordingMessenger>,
     outcome: &ExecutionOutcome,
@@ -1579,6 +1629,7 @@ async fn apply_post_caption(
                 url: job.url.as_ref().unwrap(),
                 audio_language: None,
                 link_label: job.link_is_visible.then_some("Link"),
+                post_text: job.media_options.post_text,
             },
             &mut playlist(1),
             false,

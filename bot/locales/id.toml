@@ -67,6 +67,9 @@ changed_to_hidden = "Tautan di keterangan kini <b>disembunyikan</b>"
 error = "Gagal mengubah pengaturan tautan."
 private_only = "Gunakan perintah ini di chat pribadi dengan bot."
 
+[caption_visibility]
+error = "Gagal mengubah pengaturan keterangan."
+
 [exclude_domain]
 already_in_list = "Domain ini sudah ada di daftar pengecualian"
 limit_reached = "Daftar sudah berisi 15 domain. Hapus satu domain sebelum menambahkan yang baru."
@@ -232,6 +235,8 @@ btn_back = "◀️ Kembali"
 btn_cancel = "❌ Batal"
 btn_refresh = "🔄 Muat ulang"
 btn_link_visibility = "🔗 Tautan di keterangan"
+btn_description_visibility = "📝 Deskripsi di keterangan"
+btn_post_text_visibility = "💬 Teks postingan di keterangan"
 btn_video_format = "🎞 Format video"
 btn_domains = "🚫 Daftar pengecualian"
 btn_add = "➕ Tambah"

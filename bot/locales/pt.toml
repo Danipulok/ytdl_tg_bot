@@ -67,6 +67,9 @@ changed_to_hidden = "O link agora está <b>oculto</b> na legenda"
 error = "Não foi possível mudar a visibilidade do link"
 private_only = "Use este comando em uma conversa privada com o bot."
 
+[caption_visibility]
+error = "Não foi possível mudar as configurações da legenda"
+
 [exclude_domain]
 already_in_list = "Esse domínio já está na lista de exceções."
 limit_reached = "A lista já tem 15 domínios. Remova um antes de adicionar outro."
@@ -232,6 +235,8 @@ btn_back = "◀️ Voltar"
 btn_cancel = "❌ Cancelar"
 btn_refresh = "🔄 Atualizar"
 btn_link_visibility = "🔗 Link nas legendas"
+btn_description_visibility = "📝 Descrição nas legendas"
+btn_post_text_visibility = "💬 Texto da publicação nas legendas"
 btn_video_format = "🎞 Formato de vídeo"
 btn_domains = "🚫 Lista de exceções"
 btn_add = "➕ Adicionar"

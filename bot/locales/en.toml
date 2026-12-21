@@ -67,6 +67,9 @@ changed_to_hidden = "Source links are now <b>hidden</b> in captions."
 error = "Couldn't change link visibility."
 private_only = "Use this command in a private chat with the bot."
 
+[caption_visibility]
+error = "Couldn't change caption settings."
+
 [exclude_domain]
 already_in_list = "This domain is already excluded."
 limit_reached = "You can exclude up to 15 domains. Remove one before adding another."
@@ -232,6 +235,8 @@ btn_back = "◀️ Back"
 btn_cancel = "❌ Cancel"
 btn_refresh = "🔄 Refresh"
 btn_link_visibility = "🔗 Link in captions"
+btn_description_visibility = "📝 Description in captions"
+btn_post_text_visibility = "💬 Post text in captions"
 btn_video_format = "🎞 Video format"
 btn_domains = "🚫 Excluded domains"
 btn_add = "➕ Add"

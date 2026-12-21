@@ -450,7 +450,7 @@ impl MessengerPort for TelegramMessenger {
         let send_name = sanitize_send_filename(path.as_ref(), name);
         let video = InputFile::stream_with_name(upload_stream(stream, outcome.clone()), &send_name);
         let thumbnail = thumb_stream.map(|stream| InputFile::stream_with_name(stream.into_inner(), "thumbnail.jpg"));
-        let caption = upload_caption(target, None, description, link_label, webpage_url);
+        let caption = upload_caption(target, None, media_options.shown_description(description), link_label, webpage_url);
         let message = if let UploadTarget::Edit { chat_id, message_id } = target {
             let media = InputMediaVideo::new(video)
                 .has_spoiler_option(media_options.has_spoiler.then_some(true))
@@ -490,6 +490,7 @@ impl MessengerPort for TelegramMessenger {
     async fn upload_audio(&self, request: UploadAudioRequest<'_>) -> Result<UploadedMedia, MessengerError> {
         let UploadAudioRequest {
             outcome,
+            media_options,
             target,
             media_for_upload:
                 MediaForUpload {
@@ -511,7 +512,13 @@ impl MessengerPort for TelegramMessenger {
         let send_name = sanitize_send_filename(path.as_ref(), name);
         let audio = InputFile::stream_with_name(upload_stream(stream, outcome.clone()), &send_name);
         let thumbnail = thumb_stream.map(|stream| InputFile::stream_with_name(stream.into_inner(), "thumbnail.jpg"));
-        let caption = upload_caption(target, caption, description, link_label, webpage_url);
+        let caption = upload_caption(
+            target,
+            caption,
+            media_options.shown_description(description),
+            link_label,
+            webpage_url,
+        );
         let message = if let UploadTarget::Edit { chat_id, message_id } = target {
             let media = InputMediaAudio::new(audio)
                 .title_option(title)
@@ -562,7 +569,7 @@ impl MessengerPort for TelegramMessenger {
         } = request;
         let send_name = sanitize_send_filename(path.as_ref(), name);
         let photo = InputFile::stream_with_name(upload_stream(stream, outcome.clone()), &send_name);
-        let caption = upload_caption(target, None, description, link_label, webpage_url);
+        let caption = upload_caption(target, None, media_options.shown_description(description), link_label, webpage_url);
         let message = self
             .send_photo(outcome, media_options.has_spoiler, target, photo, caption, deadline)
             .await?;
@@ -580,7 +587,7 @@ impl MessengerPort for TelegramMessenger {
             webpage_url,
             link_label,
         } = request;
-        let caption = upload_caption(target, None, description, link_label, webpage_url);
+        let caption = upload_caption(target, None, media_options.shown_description(description), link_label, webpage_url);
         let message = self
             .send_photo(
                 outcome,
@@ -609,7 +616,7 @@ impl MessengerPort for TelegramMessenger {
                 )
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -639,7 +646,7 @@ impl MessengerPort for TelegramMessenger {
                 )
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -669,7 +676,7 @@ impl MessengerPort for TelegramMessenger {
                 )
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -692,7 +699,7 @@ impl MessengerPort for TelegramMessenger {
                 .start_timestamp_option(request.media_options.start_timestamp)
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -718,7 +725,7 @@ impl MessengerPort for TelegramMessenger {
             InputMediaAudio::new(InputFile::id(request.remote_id))
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -744,7 +751,7 @@ impl MessengerPort for TelegramMessenger {
                 .has_spoiler_option(request.media_options.has_spoiler.then_some(true))
                 .caption_option(caption_with_link(
                     request.caption,
-                    request.description,
+                    request.media_options.shown_description(request.description),
                     request.link_label,
                     request.webpage_url,
                 ))
@@ -794,7 +801,7 @@ impl MessengerPort for TelegramMessenger {
                     } else {
                         caption_with_link(
                             request.caption,
-                            item.description.as_deref(),
+                            request.media_options.shown_description(item.description.as_deref()),
                             request.link_label,
                             item.webpage_url.as_ref(),
                         )
@@ -1383,7 +1390,7 @@ mod upload_deadline_tests {
 #[cfg(test)]
 mod rate_limit_tests {
     use super::*;
-    use crate::entities::MediaOptions;
+    use crate::entities::{MediaOptions, Visibility};
     use crate::{
         entities::MediaInPlaylist,
         services::{messenger::Button, queue::test_support::Fixture},
@@ -1539,6 +1546,7 @@ mod rate_limit_tests {
                 media_options: MediaOptions {
                     has_spoiler: true,
                     start_timestamp: Some(4),
+                    ..Default::default()
                 },
                 shared_caption: true,
                 chat_id: 1,
@@ -1675,6 +1683,59 @@ mod rate_limit_tests {
     }
 
     #[tokio::test]
+    async fn hidden_descriptions_leave_only_the_link_in_single_and_group_captions() {
+        let fixture = Fixture::new().await;
+        let url = Url::parse("https://example.test/first").unwrap();
+        let media_options = MediaOptions {
+            description: Visibility::Hidden,
+            ..Default::default()
+        };
+
+        let item = |file_id: &str, playlist_index| MediaInPlaylist {
+            source_id: None,
+            media_type: MediaType::Photo,
+            playlist_index,
+            file_id: file_id.into(),
+            webpage_url: Some(url.clone()),
+            description: Some("Synthetic description".into()),
+        };
+
+        let message = |message_id| json!({"message_id": message_id, "date": 1, "chat": {"id": 1, "type": "private"}});
+
+        for (items, method, result) in [
+            (vec![item("synthetic-photo", 1)], "/sendPhoto ", message(1)),
+            (
+                vec![item("synthetic-first-photo", 1), item("synthetic-second-photo", 2)],
+                "/sendMediaGroup ",
+                json!([message(1), message(2)]),
+            ),
+        ] {
+            let server = reply_once("200 OK", &json!({"ok": true, "result": result}).to_string()).await;
+            let messenger = test_messenger(server.address, &fixture);
+            messenger
+                .send_media_group(SendMediaGroupRequest {
+                    outcome: &ExecutionOutcome::default(),
+                    media_options,
+                    shared_caption: false,
+                    chat_id: 1,
+                    reply_to_message_id: None,
+                    items: &items,
+                    link_label: Some("Link"),
+                    caption: None,
+                    retry_server_errors: true,
+                })
+                .await
+                .unwrap();
+
+            let request = server.request.await.unwrap();
+
+            assert!(request.contains(method), "{method}");
+            assert!(!request.contains("Synthetic description"), "{method}");
+            assert!(request.contains("https://example.test/first"), "{method}");
+        }
+    }
+
+    #[tokio::test]
     async fn video_upload_replaces_progress_with_stream_and_thumbnail() {
         let fixture = Fixture::new().await;
         let response = json!({"ok": true, "result": {
@@ -1690,6 +1751,7 @@ mod rate_limit_tests {
                 media_options: MediaOptions {
                     has_spoiler: true,
                     start_timestamp: Some(4),
+                    ..Default::default()
                 },
                 target: UploadTarget::Edit {
                     chat_id: 321,
@@ -1737,6 +1799,7 @@ mod rate_limit_tests {
                     media_options: MediaOptions {
                         has_spoiler: enabled,
                         start_timestamp: enabled.then_some(125),
+                        ..Default::default()
                     },
                     chat_id: 1,
                     reply_to_message_id: None,
@@ -1795,6 +1858,7 @@ mod rate_limit_tests {
                         media_options: MediaOptions {
                             has_spoiler: true,
                             start_timestamp: Some(12),
+                            ..Default::default()
                         },
                         target,
                         remote_id: "synthetic-file-id",

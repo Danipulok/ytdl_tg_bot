@@ -180,6 +180,41 @@ pub struct SetLinkVisibility {
     pub visible: bool,
 }
 
+/// A part of a media caption the sender can hide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptionPart {
+    Description,
+    PostText,
+}
+
+impl CallbackDataValue for CaptionPart {
+    fn encode(&self) -> Result<String, CallbackDataError> {
+        Ok(match self {
+            Self::Description => "description",
+            Self::PostText => "post_text",
+        }
+        .to_owned())
+    }
+
+    fn decode(value: &str, field: &'static str) -> Result<Self, CallbackDataError> {
+        match value {
+            "description" => Ok(Self::Description),
+            "post_text" => Ok(Self::PostText),
+            _ => Err(CallbackDataError::InvalidValue {
+                field,
+                value: value.into(),
+            }),
+        }
+    }
+}
+
+#[derive(Debug, Clone, CallbackData)]
+#[callback_data(prefix = "set_caption_visibility")]
+pub struct SetCaptionVisibility {
+    pub part: CaptionPart,
+    pub visible: bool,
+}
+
 #[derive(Debug, Clone, CallbackData)]
 #[callback_data(prefix = "delete_domain")]
 pub struct DeleteDomain {
@@ -219,6 +254,18 @@ mod tests {
 
             assert_eq!(OpenScreen::unpack(&packed).unwrap().screen, screen, "{packed}");
         }
+    }
+
+    #[test]
+    fn caption_toggles_survive_a_round_trip_and_reject_unknown_parts() {
+        for part in [CaptionPart::Description, CaptionPart::PostText] {
+            let packed = SetCaptionVisibility { part, visible: false }.pack().unwrap();
+            let unpacked = SetCaptionVisibility::unpack(&packed).unwrap();
+
+            assert_eq!((unpacked.part, unpacked.visible), (part, false), "{packed}");
+        }
+
+        assert!(SetCaptionVisibility::unpack("set_caption_visibility:link:0").is_err());
     }
 
     #[test]

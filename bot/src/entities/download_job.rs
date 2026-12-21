@@ -13,11 +13,54 @@ use crate::{
     value_objects::{video_preferences::VideoPreferences, MediaType, SelectedMedia},
 };
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Visibility {
+    #[default]
+    Shown,
+    Hidden,
+}
+
+impl Visibility {
+    #[must_use]
+    pub const fn from_is_visible(is_visible: bool) -> Self {
+        if is_visible {
+            Self::Shown
+        } else {
+            Self::Hidden
+        }
+    }
+}
+
 /// Per-message presentation, independent of the downloaded file and its cache entry.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MediaOptions {
     pub has_spoiler: bool,
     pub start_timestamp: Option<i64>,
+    #[serde(default)]
+    pub description: Visibility,
+    #[serde(default)]
+    pub post_text: Visibility,
+}
+
+impl MediaOptions {
+    /// Applies the sender's caption settings; a sender without settings sees both.
+    #[must_use]
+    pub fn with_captions(self, own_chat_cfg: Option<&ChatConfig>) -> Self {
+        let Some(chat_cfg) = own_chat_cfg else {
+            return self;
+        };
+
+        Self {
+            description: Visibility::from_is_visible(chat_cfg.description_is_visible),
+            post_text: Visibility::from_is_visible(chat_cfg.post_text_is_visible),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn shown_description(self, description: Option<&str>) -> Option<&str> {
+        description.filter(|_| self.description == Visibility::Shown)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -124,5 +167,63 @@ mod tests {
         assert_eq!(decoded.media_options, MediaOptions::default());
         assert_eq!(decoded.url, job.url);
         assert!(serde_json::to_value(decoded).unwrap().get("attempts").is_none());
+    }
+
+    #[test]
+    fn queued_jobs_without_caption_settings_keep_every_caption() {
+        let mut chat_cfg = ChatConfig::new(1, false, "en".into());
+        chat_cfg.description_is_visible = false;
+        chat_cfg.post_text_is_visible = false;
+
+        let mut job = DownloadJob::new(
+            MediaType::Video,
+            None,
+            Params::default(),
+            chat_cfg,
+            false,
+            JobTarget::Command { chat_id: 1, message_id: 2 },
+        );
+
+        job.media_options.description = Visibility::Hidden;
+        job.media_options.post_text = Visibility::Hidden;
+
+        let mut payload = serde_json::to_value(&job).unwrap();
+        for (object, field) in [
+            ("chat_cfg", "description_is_visible"),
+            ("chat_cfg", "post_text_is_visible"),
+            ("media_options", "description"),
+            ("media_options", "post_text"),
+        ] {
+            payload[object].as_object_mut().unwrap().remove(field);
+        }
+
+        let decoded: DownloadJob = serde_json::from_value(payload).unwrap();
+
+        assert!(decoded.chat_cfg.description_is_visible && decoded.chat_cfg.post_text_is_visible);
+        assert_eq!(decoded.media_options, MediaOptions::default());
+    }
+
+    #[test]
+    fn sender_caption_settings_hide_only_what_the_sender_turned_off() {
+        let mut sender = ChatConfig::new(1, false, "en".into());
+        sender.post_text_is_visible = false;
+
+        let options = MediaOptions {
+            has_spoiler: true,
+            ..Default::default()
+        };
+
+        let hidden = options.with_captions(Some(&sender));
+
+        assert_eq!(
+            (hidden.has_spoiler, hidden.description, hidden.post_text),
+            (true, Visibility::Shown, Visibility::Hidden)
+        );
+
+        assert_eq!(options.with_captions(None), options);
+        assert_eq!(hidden.shown_description(Some("text")), Some("text"));
+
+        sender.description_is_visible = false;
+        assert_eq!(options.with_captions(Some(&sender)).shown_description(Some("text")), None);
     }
 }

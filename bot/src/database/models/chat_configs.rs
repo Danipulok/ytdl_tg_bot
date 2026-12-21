@@ -5,12 +5,15 @@ use sea_orm::entity::prelude::*;
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "chat_configs")]
+#[allow(clippy::struct_excessive_bools)]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub tg_id: i64,
     pub cmd_random_enabled: bool,
     pub updated_at: TimeDateTimeWithTimeZone,
     pub link_is_visible: bool,
+    pub description_is_visible: bool,
+    pub post_text_is_visible: bool,
     pub language: String,
     pub video_max_height: Option<i64>,
     pub video_codec: Option<String>,

@@ -50,7 +50,7 @@ use crate::{
     utils::{on_shutdown, on_startup},
     value_objects::{
         format::{SelectFormat, SetVideoPreference, OPEN_VIDEO_PREFERENCES},
-        menu::{DeleteDomain, MenuState, OpenScreen, SetLanguage, SetLinkVisibility},
+        menu::{DeleteDomain, MenuState, OpenScreen, SetCaptionVisibility, SetLanguage, SetLinkVisibility},
     },
 };
 
@@ -263,6 +263,7 @@ async fn main() {
             .register(Handler::new(menu::open_screen::<Messenger>).filter(CallbackData::<OpenScreen>::new()))
             .register(Handler::new(menu::set_language::<Messenger>).filter(CallbackData::<SetLanguage>::new()))
             .register(Handler::new(menu::set_link_visibility::<Messenger>).filter(CallbackData::<SetLinkVisibility>::new()))
+            .register(Handler::new(menu::set_caption_visibility::<Messenger>).filter(CallbackData::<SetCaptionVisibility>::new()))
             .register(Handler::new(menu::remove_domain::<Messenger>).filter(CallbackData::<DeleteDomain>::new()))
     });
 

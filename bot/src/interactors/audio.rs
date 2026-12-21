@@ -317,6 +317,7 @@ where
                     let uploaded = match progress::send_with_status(
                         self.upload_media.execute(send_media::upload::SendAudioInput {
                             outcome: input.outcome,
+                            media_options: input.media_options,
                             target,
                             audio,
                             media_id: &media.id,
@@ -491,6 +492,7 @@ pub struct RandomInput<'a> {
     pub message_id: i64,
     pub chat_id: i64,
     pub params: &'a Params,
+    pub media_options: MediaOptions,
 }
 
 impl<Messenger> Interactor<RandomInput<'_>> for &Random<Messenger>
@@ -516,7 +518,7 @@ where
                 if let Err(err) = self
                     .send_playlist
                     .execute(send_media::id::SendPlaylistInput {
-                        media_options: MediaOptions::default(),
+                        media_options: input.media_options,
                         outcome: &ExecutionOutcome::default(),
                         shared_caption: false,
                         chat_id: input.chat_id,

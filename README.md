@@ -69,7 +69,8 @@ this private response; an ordinary `/start` is deleted after successful menu del
 when permissions allow.
 If the bot lacks administrator rights, it replies in the group explaining that they
 are required to open the menu.
-Language, caption-link visibility, and video format preferences are personal settings.
+Language, caption-link visibility, caption descriptions, post text in captions, and video format
+preferences are personal settings. Turning off post text keeps text-only posts, which have no media.
 Managing the group's excluded domains also requires current administrator permissions, checked
 again when a domain is submitted. Button notifications are visible only to the person who clicked.
 If the menu context expires, the bot tries to send the result in a private chat.

@@ -32,7 +32,7 @@ where
             media_type: MediaType::Audio,
             chat_id: message.chat().id(),
             message_id: message.message_id(),
-            media_options,
+            media_options: media_options.with_captions(own_chat_cfg.as_ref()),
             url: &url,
             params: &params,
             chat_cfg: &chat_cfg,
@@ -48,7 +48,12 @@ where
 }
 
 #[instrument(skip_all, fields(%message_id = message.message_id()))]
-pub async fn random<Messenger>(message: Message, params: Params, Inject(interactor): Inject<audio::Random<Messenger>>) -> HandlerResult
+pub async fn random<Messenger>(
+    message: Message,
+    params: Params,
+    Extension(OwnChatConfig(own_chat_cfg)): Extension<OwnChatConfig>,
+    Inject(interactor): Inject<audio::Random<Messenger>>,
+) -> HandlerResult
 where
     Messenger: MessengerPort,
 {
@@ -57,6 +62,7 @@ where
             message_id: message.message_id(),
             chat_id: message.chat().id(),
             params: &params,
+            media_options: MediaOptions::default().with_captions(own_chat_cfg.as_ref()),
         })
         .await?;
     Ok(EventReturn::Finish)

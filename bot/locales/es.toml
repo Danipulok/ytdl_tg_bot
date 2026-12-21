@@ -67,6 +67,9 @@ changed_to_hidden = "El enlace de origen ahora está <b>oculto</b> en la descrip
 error = "No se pudo cambiar la visibilidad del enlace"
 private_only = "Usa este comando en un chat privado con el bot."
 
+[caption_visibility]
+error = "No se pudo cambiar la configuración de la descripción"
+
 [exclude_domain]
 already_in_list = "Este dominio ya está en la lista de exclusiones"
 limit_reached = "Ya hay 15 dominios en la lista. Quita uno antes de añadir otro."
@@ -232,6 +235,8 @@ btn_back = "◀️ Volver"
 btn_cancel = "❌ Cancelar"
 btn_refresh = "🔄 Actualizar"
 btn_link_visibility = "🔗 Enlace en la descripción"
+btn_description_visibility = "📝 Descripción original"
+btn_post_text_visibility = "💬 Texto de la publicación"
 btn_video_format = "🎞 Formato de video"
 btn_domains = "🚫 Dominios excluidos"
 btn_add = "➕ Añadir"

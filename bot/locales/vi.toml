@@ -67,6 +67,9 @@ changed_to_hidden = "Đã <b>ẩn</b> liên kết trong chú thích."
 error = "Không thể thay đổi cách hiển thị liên kết"
 private_only = "Hãy dùng lệnh này khi trò chuyện riêng với bot."
 
+[caption_visibility]
+error = "Không thể thay đổi cài đặt chú thích"
+
 [exclude_domain]
 already_in_list = "Tên miền này đã có trong danh sách loại trừ"
 limit_reached = "Danh sách đã có đủ 15 tên miền. Hãy xóa một tên miền trước khi thêm tên miền mới."
@@ -232,6 +235,8 @@ btn_back = "◀️ Quay lại"
 btn_cancel = "❌ Hủy"
 btn_refresh = "🔄 Làm mới"
 btn_link_visibility = "🔗 Liên kết trong chú thích"
+btn_description_visibility = "📝 Mô tả trong chú thích"
+btn_post_text_visibility = "💬 Nội dung bài đăng trong chú thích"
 btn_video_format = "🎞 Định dạng video"
 btn_domains = "🚫 Danh sách loại trừ"
 btn_add = "➕ Thêm"

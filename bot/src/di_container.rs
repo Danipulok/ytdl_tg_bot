@@ -389,6 +389,14 @@ registry! {
         ),
         provide(|
             Inject(error_formatter),
+            Inject(update_chat_cfg),
+            Inject(open_menu),
+            Inject(access)| async move {
+                Ok(menu::SetMenuCaptionVisibility::<Messenger>::new(error_formatter, update_chat_cfg, open_menu, access))
+            }
+        ),
+        provide(|
+            Inject(error_formatter),
             Inject(add_domain),
             Inject(open_menu),
             Inject(access),

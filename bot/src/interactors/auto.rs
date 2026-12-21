@@ -155,6 +155,7 @@ where
                         .upload_media
                         .execute(send_media::upload::SendAudioInput {
                             outcome: ctx.outcome,
+                            media_options: ctx.media_options,
                             target,
                             audio,
                             media_id: &media.id,
@@ -499,6 +500,7 @@ where
                     url: input.url,
                     audio_language: input.params.0.get("lang").map(String::as_str),
                     link_label: input.link_is_visible.then_some(input.link_label),
+                    post_text: input.media_options.post_text,
                 },
                 &mut result,
                 media_type == MediaType::Video && allow_mixed_album && input.media_options.start_timestamp.is_none(),
@@ -757,6 +759,7 @@ where
                     url: input.url,
                     audio_language: input.params.0.get("lang").map(String::as_str),
                     link_label: link.as_deref(),
+                    post_text: input.media_options.post_text,
                 },
                 &mut result,
                 media_type == MediaType::Video && allow_mixed_album && input.media_options.start_timestamp.is_none(),

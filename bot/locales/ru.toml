@@ -67,6 +67,9 @@ changed_to_hidden = "Ссылка в подписи теперь <b>скрыта
 error = "Не удалось изменить видимость ссылки"
 private_only = "Эта команда доступна только в личном чате с ботом."
 
+[caption_visibility]
+error = "Не удалось изменить настройки подписи"
+
 [exclude_domain]
 already_in_list = "Этот домен уже есть в списке исключений"
 limit_reached = "В списке уже 15 доменов. Удали один, чтобы добавить новый."
@@ -232,6 +235,8 @@ btn_back = "◀️ Назад"
 btn_cancel = "❌ Отмена"
 btn_refresh = "🔄 Обновить"
 btn_link_visibility = "🔗 Ссылка в подписи"
+btn_description_visibility = "📝 Описание в подписи"
+btn_post_text_visibility = "💬 Текст поста в подписи"
 btn_video_format = "🎞 Формат видео"
 btn_domains = "🚫 Исключённые домены"
 btn_add = "➕ Добавить"
